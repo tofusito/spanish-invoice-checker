@@ -2,7 +2,7 @@
 
 Arrastra las facturas de tus proveedores (PDF) y obtén al momento la tabla lista para tu gestoría, con los problemas ya marcados.
 
-**[Probar la demo](https://tofusito.github.io/facturas-gestoria/)** · funciona con 7 facturas de ejemplo ficticias, sin instalar nada.
+**[Probar la demo](https://tofusito.github.io/spanish-invoice-checker/)** · funciona con 7 facturas de ejemplo ficticias, sin instalar nada.
 
 ## Qué hace
 
