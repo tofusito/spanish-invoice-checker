@@ -44,3 +44,6 @@ a { color:var(--acento); }
 #tabla td:nth-child(3), #tabla td:nth-child(4), #tabla td:nth-child(5) { white-space:nowrap; }
 #tabla td:nth-child(2) { min-width:180px; }
 th.n { text-align:right; }
+.idioma { float:right; display:flex; gap:4px; margin-top:6px; }
+.idioma button { background:#fff; border:1px solid var(--borde); border-radius:8px; padding:4px 10px; font:inherit; font-size:13px; font-weight:600; color:var(--suave); cursor:pointer; }
+.idioma button[aria-pressed=true] { background:var(--tinta); border-color:var(--tinta); color:#fff; }

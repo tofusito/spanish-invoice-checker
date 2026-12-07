@@ -1,50 +1,57 @@
-# Facturas → Gestoría
+# Spanish Invoice Checker
 
-Arrastra las facturas de tus proveedores (PDF) y obtén al momento la tabla lista para tu gestoría, con los problemas ya marcados.
+Drop your supplier invoices (PDF) and get an accountant-ready table back, with the problems already flagged. Built for Spanish invoices: IVA, IRPF withholding and NIF/CIF tax IDs.
 
-**[Probar la demo](https://tofusito.github.io/spanish-invoice-checker/)** · funciona con 7 facturas de ejemplo ficticias, sin instalar nada.
+**[Try the live demo](https://tofusito.github.io/spanish-invoice-checker/)** · works with 7 fictitious sample invoices, nothing to install. Available in English and Spanish.
 
-## Qué hace
+## What it does
 
-- Lee cada factura y saca **proveedor, NIF/CIF, número, fecha, base imponible, IVA, retención IRPF y total**.
-- Detecta lo que suele colarse y luego da guerra con la gestoría:
-  - IVA mal calculado
-  - totales que no cuadran
-  - NIF/CIF mal escritos (comprueba la letra o dígito de control)
-  - facturas duplicadas (el mismo proveedor reenvía la misma factura)
-- Resume base, IVA soportado y retenciones **por trimestre**.
-- Descarga un CSV que abre directamente en Excel.
+- Reads each invoice and extracts **supplier, NIF/CIF, invoice number, date, taxable base, VAT (IVA), IRPF withholding and total**.
+- Flags the mistakes that usually slip through and cause trouble with the accountant:
+  - miscalculated VAT
+  - totals that don't add up (base + VAT − withholding)
+  - mistyped NIF/NIE/CIF (validates the check letter or digit)
+  - duplicate invoices (the same supplier sends the same invoice twice)
+- Sums base, input VAT and withholdings **by quarter**, ready for the quarterly tax returns.
+- Exports a CSV that opens straight in Excel (Spanish or English number format).
 
-## Privacidad
+## Privacy
 
-Todo se procesa **en tu navegador**. Las facturas no se suben a ningún servidor.
+Everything runs **in your browser**. Invoices are never uploaded to a server.
 
-El **modo IA** es opcional y sirve para facturas con formatos raros o escaneadas: usa tu propia clave de API de Claude, que solo vive en la pestaña abierta. En ese modo, cada PDF se envía a Anthropic para leerlo.
+**AI mode** is optional, for unusual layouts or scanned invoices. It uses your own Claude API key, which only lives in the open tab. In that mode, each PDF is sent to Anthropic to be read.
 
-## Cómo funciona
+## How it works
 
-| Pieza | Qué hace |
+| Part | What it does |
 |---|---|
-| `parser.js` | Reglas para facturas españolas: importes `1.234,56`, fechas `15/10/2026` o `3 de noviembre de 2026`, validación de NIF/NIE/CIF y cuadre de importes |
-| `app.js` | Extrae el texto del PDF con [pdf.js](https://mozilla.github.io/pdf.js/), aplica las reglas (o la IA) y pinta la tabla |
-| `tools/gen_facturas.py` | Genera las facturas de ejemplo ficticias (Python sin dependencias) |
+| `parser.js` | Rules for Spanish invoices: amounts like `1.234,56`, dates like `15/10/2026` or `3 de noviembre de 2026`, NIF/NIE/CIF validation and total checks |
+| `app.js` | Extracts the PDF text with [pdf.js](https://mozilla.github.io/pdf.js/), applies the rules (or the AI) and renders the table |
+| `i18n.js` | English and Spanish interface texts |
+| `tools/gen_facturas.py` | Generates the fictitious sample invoices (plain Python, no dependencies) |
 
-Es una web estática: no hay servidor ni base de datos. Para probarla en local:
+It is a static site: no server, no database. To run it locally:
 
 ```bash
-python3 tools/gen_facturas.py ejemplos   # crea las facturas de ejemplo
-python3 -m http.server 8000              # abre http://localhost:8000
+python3 tools/gen_facturas.py ejemplos   # create the sample invoices
+python3 -m http.server 8000              # open http://localhost:8000
 ```
 
-## Limitaciones
+Every push to `main` regenerates the samples and publishes the site to GitHub Pages.
 
-- En modo reglas, lee facturas en PDF con texto (las que genera cualquier programa de facturación). Para escaneadas o fotos, usa el modo IA.
-- Los totales son orientativos. Revisa siempre las cifras con tu gestoría.
+## Limitations
 
-## ¿Lo quieres para tu negocio?
+- Rules mode reads PDFs that contain text (what any invoicing software produces). For scans or photos, use AI mode.
+- Totals are indicative. Always check the figures with your accountant.
 
-Esto es una demo. La versión real se adapta a tu caso: que lea las facturas directamente de tu correo, que las suba a tu programa de contabilidad o que avise cuando algo no cuadre.
+## Want this for your business?
 
-## Licencia
+This is a demo. A real setup adapts to your case: read invoices straight from your inbox, push them into your accounting software, or alert you when something doesn't add up.
 
-MIT. pdf.js es de Mozilla (Apache 2.0) y se carga desde jsDelivr.
+## En español
+
+Arrastra las facturas de tus proveedores y obtén la tabla lista para tu gestoría, con errores de IVA, totales que no cuadran, NIF/CIF mal escritos y duplicados ya marcados. Todo se procesa en tu navegador. La demo tiene botón ES/EN.
+
+## License
+
+MIT. pdf.js is by Mozilla (Apache 2.0) and is loaded from jsDelivr.

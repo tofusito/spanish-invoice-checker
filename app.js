@@ -1,6 +1,7 @@
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/';
 import * as pdfjsLib from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/pdf.min.mjs';
 import { extraer, validar, trimestre, normalizaId } from './parser.js';
+import { t, fmt, lang, setLang } from './i18n.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
 
@@ -52,7 +53,7 @@ async function extraerConIA(buf, clave) {
       { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: btoa(bin) } },
       { type: 'text', text: PROMPT.replace('{MI}', normalizaId(miIdInput.value)) }] }] })
   });
-  if (!res.ok) throw new Error(`La IA respondió ${res.status}${res.status === 401 ? ' (clave no válida)' : ''}`);
+  if (!res.ok) throw Object.assign(new Error('ia'), { aviso: { c: 'iaError', status: res.status, clave: res.status === 401 } });
   const data = await res.json();
   const txt = data.content.map(c => c.text || '').join('').replace(/```(json)?/g, '').trim();
   const j = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
@@ -64,20 +65,20 @@ async function extraerConIA(buf, clave) {
 
 // ---------- Proceso ----------
 async function procesar(archivos) {
-  $('#progreso').textContent = `Leyendo ${archivos.length} factura(s)…`;
+  $('#progreso').textContent = fmt(t().leyendo, { n: archivos.length });
   const clave = $('#usar-ia').checked ? $('#clave-ia').value.trim() : '';
   for (const { nombre, buf } of archivos) {
-    let f, metodo = 'Reglas', nota = null;
+    let f, metodo = 'reglas', nota = null;
     try {
       const texto = await textoPdf(buf.slice(0));
       if (clave) {
-        try { f = await extraerConIA(buf, clave); metodo = 'IA'; }
-        catch (e) { nota = e.message + '; uso reglas'; f = extraer(texto, miIdInput.value); }
+        try { f = await extraerConIA(buf, clave); metodo = 'ia'; }
+        catch (e) { nota = e.aviso || { c: 'iaError', status: e.message, clave: false }; f = extraer(texto, miIdInput.value); }
       } else {
         f = extraer(texto, miIdInput.value);
-        if (texto.replace(/\s/g, '').length < 20) nota = 'Parece un PDF escaneado: activa el modo IA para leerlo';
+        if (texto.replace(/\s/g, '').length < 20) nota = { c: 'escaneado' };
       }
-    } catch (e) { f = extraer('', ''); nota = 'No se pudo abrir el PDF'; }
+    } catch (e) { f = extraer('', ''); nota = { c: 'noPdf' }; }
     estado.facturas.push(Object.assign(f, { archivo: nombre, metodo, nota }));
   }
   $('#progreso').textContent = '';
@@ -94,56 +95,69 @@ function revalidar() {
 }
 
 // ---------- Pintado ----------
-const eur = n => n === null || n === undefined ? '—' : n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' }) + ' €';
-const pct = n => n === null || n === undefined ? '—' : `${String(n).replace('.', ',')}%`;
+const eur = n => n === null || n === undefined ? '—' : n.toLocaleString(t().locale, { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' });
+const pct = n => n === null || n === undefined ? '—' : `${n.toLocaleString(t().locale)}%`;
+// Traduce un mensaje { c, ...datos } del parser o de la lectura
+function msg(m) {
+  const tx = t(), v = { ...m };
+  if (m.c === 'faltan') v.campos = m.campos.map(k => tx.campos[k]).join(', ');
+  if (m.c === 'iva') Object.assign(v, { tipo: pct(m.tipo), base: eur(m.base), esperado: eur(m.esperado), cuota: eur(m.cuota) });
+  if (m.c === 'total') Object.assign(v, { esperado: eur(m.esperado), total: eur(m.total) });
+  if (m.c === 'iaError') v.extra = m.clave ? tx.m.claveMala : '';
+  return fmt(tx.m[m.c], v).replace('%%', '%');
+}
+const fecha = f => !f ? '—' : lang === 'es' ? f.split('-').reverse().join('/') : f;
+const nombreT = q => q ? fmt(t().trimestre, q) : t().sinFecha;
 const esc = s => String(s ?? '—').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ICONO = { ok: '✓', aviso: '!', error: '✗' };
-const esDuplicada = f => f.errores.some(e => e.startsWith('Duplicada'));
+const esDuplicada = f => f.errores.some(e => e.c === 'duplicada');
 
 function pintar() {
   const fs = estado.facturas;
   $('#resultados').hidden = fs.length === 0;
   $('#tabla tbody').innerHTML = fs.map(f => `
     <tr class="${f.estado}">
-      <td><span class="badge ${f.estado}" title="${f.estado}">${ICONO[f.estado]}</span></td>
-      <td>${esc(f.emisor)}<div class="sub">${esc(f.archivo)} · ${f.metodo}</div></td>
-      <td>${esc(f.nif)}</td><td>${esc(f.numero)}</td><td>${f.fecha ? f.fecha.split('-').reverse().join('/') : '—'}</td>
+      <td><span class="badge ${f.estado}" title="${t().estados[f.estado]}">${ICONO[f.estado]}</span></td>
+      <td>${esc(f.emisor)}<div class="sub">${esc(f.archivo)} · ${f.metodo === 'ia' ? t().iaMetodo : t().reglas}</div></td>
+      <td>${esc(f.nif)}</td><td>${esc(f.numero)}</td><td>${fecha(f.fecha)}</td>
       <td class="n">${eur(f.base)}</td><td class="n">${pct(f.tipoIva)}</td><td class="n">${eur(f.cuotaIva)}</td>
       <td class="n">${f.retencion ? eur(f.retencion) : '—'}</td><td class="n"><b>${eur(f.total)}</b></td>
-      <td class="inc">${[...f.errores, ...f.avisos].map(esc).join('<br>') || 'Todo correcto'}</td>
+      <td class="inc">${[...f.errores, ...f.avisos].map(m => esc(msg(m))).join('<br>') || t().todoOk}</td>
     </tr>`).join('');
 
   const validas = fs.filter(f => !esDuplicada(f));
   const suma = k => validas.reduce((a, f) => a + (f[k] || 0), 0);
   const problemas = fs.filter(f => f.estado === 'error').length;
+  const c = t().cards;
   $('#resumen').innerHTML = `
-    <div class="card"><span>Facturas</span><b>${fs.length}</b></div>
-    <div class="card"><span>Base imponible</span><b>${eur(suma('base'))}</b></div>
-    <div class="card"><span>IVA soportado</span><b>${eur(suma('cuotaIva'))}</b></div>
-    <div class="card"><span>Retenciones IRPF</span><b>${eur(suma('retencion'))}</b></div>
-    <div class="card ${problemas ? 'mal' : 'bien'}"><span>Con problemas</span><b>${problemas}</b></div>`;
+    <div class="card"><span>${c[0]}</span><b>${fs.length}</b></div>
+    <div class="card"><span>${c[1]}</span><b>${eur(suma('base'))}</b></div>
+    <div class="card"><span>${c[2]}</span><b>${eur(suma('cuotaIva'))}</b></div>
+    <div class="card"><span>${c[3]}</span><b>${eur(suma('retencion'))}</b></div>
+    <div class="card ${problemas ? 'mal' : 'bien'}"><span>${c[4]}</span><b>${problemas}</b></div>`;
 
   const porT = new Map();
   for (const f of validas) {
-    const t = trimestre(f.fecha);
-    const a = porT.get(t) || { n: 0, base: 0, iva: 0, ret: 0 };
-    a.n++; a.base += f.base || 0; a.iva += f.cuotaIva || 0; a.ret += f.retencion || 0; porT.set(t, a);
+    const q = nombreT(trimestre(f.fecha));
+    const a = porT.get(q) || { n: 0, base: 0, iva: 0, ret: 0 };
+    a.n++; a.base += f.base || 0; a.iva += f.cuotaIva || 0; a.ret += f.retencion || 0; porT.set(q, a);
   }
-  $('#trimestres tbody').innerHTML = [...porT].sort().map(([t, a]) =>
-    `<tr><td>${t}</td><td class="n">${a.n}</td><td class="n">${eur(a.base)}</td><td class="n">${eur(a.iva)}</td><td class="n">${eur(a.ret)}</td></tr>`).join('');
+  $('#trimestres tbody').innerHTML = [...porT].sort().map(([q, a]) =>
+    `<tr><td>${q}</td><td class="n">${a.n}</td><td class="n">${eur(a.base)}</td><td class="n">${eur(a.iva)}</td><td class="n">${eur(a.ret)}</td></tr>`).join('');
 }
 
 // ---------- Exportar ----------
 function csv() {
-  const num = n => n === null || n === undefined ? '' : String(n.toFixed(2)).replace('.', ',');
+  const cfg = t().csv;
+  const num = n => n === null || n === undefined ? '' : n.toFixed(2).replace('.', cfg.decimal);
   const q = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
-  const filas = [['Archivo', 'Emisor', 'NIF/CIF', 'Nº factura', 'Fecha', 'Base imponible', 'Tipo IVA %', 'Cuota IVA',
-    'Tipo IRPF %', 'Retención IRPF', 'Total', 'Estado', 'Incidencias'].map(q).join(';')];
+  const filas = [cfg.cols.map(q).join(cfg.sep)];
   for (const f of estado.facturas) filas.push([q(f.archivo), q(f.emisor), q(f.nif), q(f.numero),
-    q(f.fecha ? f.fecha.split('-').reverse().join('/') : ''), num(f.base), num(f.tipoIva), num(f.cuotaIva),
-    num(f.tipoRet), num(f.retencion), num(f.total), q(f.estado), q([...f.errores, ...f.avisos].join(' | '))].join(';'));
+    q(f.fecha ? fecha(f.fecha) : ''), num(f.base), num(f.tipoIva), num(f.cuotaIva),
+    num(f.tipoRet), num(f.retencion), num(f.total), q(t().estados[f.estado]),
+    q([...f.errores, ...f.avisos].map(msg).join(' | '))].join(cfg.sep));
   const blob = new Blob(['﻿' + filas.join('\r\n')], { type: 'text/csv;charset=utf-8' });
-  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'facturas-para-gestoria.csv' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: cfg.archivo });
   a.click(); URL.revokeObjectURL(a.href);
 }
 
@@ -162,4 +176,22 @@ $('#ejemplos').addEventListener('click', async () => {
 $('#limpiar').addEventListener('click', () => { estado.facturas = []; pintar(); });
 $('#exportar').addEventListener('click', csv);
 $('#usar-ia').addEventListener('change', e => { $('#caja-ia').hidden = !e.target.checked; });
+
+// ---------- Idioma ----------
+function aplicarIdioma() {
+  const tx = t();
+  document.documentElement.lang = lang;
+  document.title = tx.titulo;
+  document.querySelector('meta[name=description]').content = tx.descripcion;
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = tx[el.dataset.i18n]; });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = tx[el.dataset.i18nHtml]; });
+  miIdInput.title = tx.miIdAyuda;
+  $('#clave-ia').placeholder = tx.clave;
+  $('#cabecera').innerHTML = tx.cols.map((h, i) => `<th${i >= 5 && i <= 9 ? ' class="n"' : ''}>${h}</th>`).join('');
+  $('#cabecera-t').innerHTML = tx.colsT.map((h, i) => `<th${i ? ' class="n"' : ''}>${h}</th>`).join('');
+  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
+  pintar();
+}
+document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { setLang(b.dataset.lang); aplicarIdioma(); }));
+aplicarIdioma();
 window.__facturas = estado; // para pruebas

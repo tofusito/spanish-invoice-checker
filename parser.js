@@ -108,23 +108,23 @@ export function extraer(texto, miId = '') {
 
 // ---------- Validación ----------
 const casi = (a, b) => Math.abs(a - b) <= 0.02;
-const eur = n => n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 
+// Los mensajes son objetos { c: código, ...datos }; la interfaz los traduce (i18n.js).
 export function validar(f, vistos) {
   const errores = [], avisos = [];
   const faltan = ['nif', 'numero', 'fecha', 'base', 'total'].filter(k => f[k] === null || f[k] === undefined);
-  if (faltan.length) avisos.push('No encuentro: ' + faltan.join(', '));
-  if (f.nif && !validaId(f.nif)) errores.push(`NIF/CIF ${f.nif} no es válido (letra o dígito de control incorrecto)`);
+  if (faltan.length) avisos.push({ c: 'faltan', campos: faltan });
+  if (f.nif && !validaId(f.nif)) errores.push({ c: 'nif', nif: f.nif });
   if (f.base !== null && f.tipoIva !== null && f.cuotaIva !== null && !casi(f.base * f.tipoIva / 100, f.cuotaIva))
-    errores.push(`IVA mal calculado: ${f.tipoIva}% de ${eur(f.base)} es ${eur(f.base * f.tipoIva / 100)}, no ${eur(f.cuotaIva)}`);
+    errores.push({ c: 'iva', tipo: f.tipoIva, base: f.base, esperado: f.base * f.tipoIva / 100, cuota: f.cuotaIva });
   if (f.base !== null && f.total !== null) {
     const esperado = f.base + (f.cuotaIva || 0) - (f.retencion || 0);
-    if (!casi(esperado, f.total)) errores.push(`El total no cuadra: debería ser ${eur(esperado)} y pone ${eur(f.total)}`);
+    if (!casi(esperado, f.total)) errores.push({ c: 'total', esperado, total: f.total });
   }
-  if (f.fecha && f.fecha > new Date().toISOString().slice(0, 10)) avisos.push('Fecha en el futuro');
+  if (f.fecha && f.fecha > new Date().toISOString().slice(0, 10)) avisos.push({ c: 'futuro' });
   if (f.nif && f.numero) {
     const k = f.nif + '|' + f.numero;
-    if (vistos.has(k)) errores.push(`Duplicada: ya está "${vistos.get(k)}"`);
+    if (vistos.has(k)) errores.push({ c: 'duplicada', archivo: vistos.get(k) });
     else vistos.set(k, f.archivo);
   }
   f.errores = errores; f.avisos = avisos;
@@ -132,7 +132,8 @@ export function validar(f, vistos) {
   return f;
 }
 
+// Devuelve { a: año, t: 1-4 } o null si no hay fecha.
 export function trimestre(fecha) {
-  if (!fecha) return 'Sin fecha';
-  return `${fecha.slice(0, 4)}-T${Math.ceil(+fecha.slice(5, 7) / 3)}`;
+  if (!fecha) return null;
+  return { a: fecha.slice(0, 4), t: Math.ceil(+fecha.slice(5, 7) / 3) };
 }

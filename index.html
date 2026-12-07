@@ -3,31 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Facturas → Gestoría · Demo de automatización</title>
-<meta name="description" content="Arrastra tus facturas en PDF y obtén al momento la tabla para tu gestoría, con errores de IVA, totales que no cuadran, NIF mal escritos y duplicados detectados. Todo en tu navegador.">
+<title>Spanish Invoice Checker · Automation demo</title>
+<meta name="description" content="Drop Spanish supplier invoices (PDF) and get an accountant-ready table with VAT errors, totals, NIF/CIF checks and duplicates flagged. Runs entirely in your browser.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <h1>Facturas <span>→</span> Gestoría</h1>
-  <p class="lema">Arrastra las facturas de tus proveedores y te devuelvo la tabla lista para tu gestoría, con los errores ya marcados.</p>
-  <p class="privado">🔒 Todo se procesa en tu navegador. Tus facturas no se suben a ningún sitio.</p>
+  <nav class="idioma" aria-label="Idioma / Language">
+    <button data-lang="es">ES</button><button data-lang="en">EN</button>
+  </nav>
+  <h1 data-i18n-html="h1">Facturas <span>→</span> Gestoría</h1>
+  <p class="lema" data-i18n="lema"></p>
+  <p class="privado" data-i18n="privado"></p>
 </header>
 
 <main>
   <section class="panel">
     <div id="zona" class="zona">
-      <p><b>Arrastra aquí tus facturas en PDF</b></p>
-      <p class="sub">o</p>
-      <label class="boton">Elegir archivos<input id="archivos" type="file" accept="application/pdf" multiple hidden></label>
-      <button id="ejemplos" class="boton secundario">Probar con 7 facturas de ejemplo</button>
+      <p><b data-i18n="zona"></b></p>
+      <p class="sub" data-i18n="o"></p>
+      <label class="boton"><span data-i18n="elegir"></span><input id="archivos" type="file" accept="application/pdf" multiple hidden></label>
+      <button id="ejemplos" class="boton secundario" data-i18n="ejemplos"></button>
     </div>
     <div class="ajustes">
-      <label>Tu NIF/CIF <input id="mi-id" size="12" title="Para no confundir tu NIF con el del proveedor"></label>
-      <label class="check"><input id="usar-ia" type="checkbox"> Modo IA para facturas raras o escaneadas</label>
+      <label><span data-i18n="miId"></span> <input id="mi-id" size="12"></label>
+      <label class="check"><input id="usar-ia" type="checkbox"> <span data-i18n="ia"></span></label>
       <div id="caja-ia" hidden>
-        <input id="clave-ia" type="password" placeholder="Tu clave de API de Claude" autocomplete="off">
-        <p class="sub">La clave solo vive en esta pestaña. En modo IA cada PDF se envía a Claude (Anthropic) para leerlo.</p>
+        <input id="clave-ia" type="password" autocomplete="off">
+        <p class="sub" data-i18n="iaNota"></p>
       </div>
       <p id="progreso" class="sub"></p>
     </div>
@@ -36,28 +39,27 @@
   <section id="resultados" hidden>
     <div id="resumen" class="resumen"></div>
     <div class="acciones">
-      <button id="exportar" class="boton">Descargar para Excel / gestoría</button>
-      <button id="limpiar" class="boton secundario">Empezar de nuevo</button>
+      <button id="exportar" class="boton" data-i18n="exportar"></button>
+      <button id="limpiar" class="boton secundario" data-i18n="limpiar"></button>
     </div>
     <div class="scroll">
       <table id="tabla">
-        <thead><tr><th></th><th>Proveedor</th><th>NIF/CIF</th><th>Nº</th><th>Fecha</th><th class="n">Base</th><th class="n">IVA</th>
-          <th class="n">Cuota IVA</th><th class="n">Retención</th><th class="n">Total</th><th>Revisión</th></tr></thead>
+        <thead><tr id="cabecera"></tr></thead>
         <tbody></tbody>
       </table>
     </div>
-    <h2>Resumen por trimestre</h2>
+    <h2 data-i18n="porTrimestre"></h2>
     <table id="trimestres" class="mini">
-      <thead><tr><th>Trimestre</th><th class="n">Facturas</th><th class="n">Base</th><th class="n">IVA soportado</th><th class="n">Retenciones</th></tr></thead>
+      <thead><tr id="cabecera-t"></tr></thead>
       <tbody></tbody>
     </table>
-    <p class="sub">Orientativo: las duplicadas no se suman. Revisa siempre las cifras con tu gestoría.</p>
+    <p class="sub" data-i18n="orientativo"></p>
   </section>
 </main>
 
 <footer>
-  <p>Demo de automatización para pequeños negocios. Las facturas de ejemplo son ficticias.
-  · <a href="https://github.com/tofusito/spanish-invoice-checker">Código abierto</a></p>
+  <p><span data-i18n="pie"></span>
+  · <a href="https://github.com/tofusito/spanish-invoice-checker" data-i18n="codigo"></a></p>
 </footer>
 <script type="module" src="app.js"></script>
 </body>
