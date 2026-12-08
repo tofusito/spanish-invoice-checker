@@ -54,6 +54,31 @@
       <tbody></tbody>
     </table>
     <p class="sub" data-i18n="orientativo"></p>
+
+    <section id="banco" class="banco">
+      <h2 data-i18n="banco"></h2>
+      <p class="sub" data-i18n="bancoLema"></p>
+      <label class="boton"><span data-i18n="bancoSubir"></span><input id="extracto" type="file" accept=".csv,.txt,text/csv" hidden></label>
+      <button id="extracto-ejemplo" class="boton secundario" data-i18n="bancoEjemplo"></button>
+      <p class="sub" data-i18n="bancoNota"></p>
+      <p class="sub"><a href="ejemplos/extracto-banco.csv" download data-i18n="bancoDescargar"></a></p>
+      <p id="banco-error" class="error-texto" hidden></p>
+      <div id="banco-res" hidden>
+        <div id="resumen-banco" class="resumen cuatro"></div>
+        <div class="scroll">
+          <table id="tabla-banco">
+            <thead><tr id="cabecera-b"></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <h2 data-i18n="sinFacturaT"></h2>
+        <table id="sin-factura" class="mini">
+          <thead><tr id="cabecera-s"></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p id="cobros" class="sub"></p>
+      </div>
+    </section>
   </section>
 </main>
 

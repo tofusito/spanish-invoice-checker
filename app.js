@@ -2,6 +2,7 @@ const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/';
 import * as pdfjsLib from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/pdf.min.mjs';
 import { extraer, validar, trimestre, normalizaId } from './parser.js';
 import { t, fmt, lang, setLang } from './i18n.js';
+import { leerExtracto, conciliar } from './conciliacion.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
 
@@ -10,7 +11,7 @@ const EJEMPLOS = ['01-luz-electra.pdf', '02-papeleria.pdf', '03-asesora-laura.pd
 const MODELO_IA = 'claude-haiku-5-5';
 
 const $ = s => document.querySelector(s);
-const estado = { facturas: [] };
+const estado = { facturas: [], movimientos: null, conciliacion: null };
 const miIdInput = $('#mi-id');
 miIdInput.value = localStorage.getItem('mi-id') || 'B87654323';
 miIdInput.addEventListener('change', () => { localStorage.setItem('mi-id', miIdInput.value); revalidar(); });
@@ -144,6 +145,59 @@ function pintar() {
   }
   $('#trimestres tbody').innerHTML = [...porT].sort().map(([q, a]) =>
     `<tr><td>${q}</td><td class="n">${a.n}</td><td class="n">${eur(a.base)}</td><td class="n">${eur(a.iva)}</td><td class="n">${eur(a.ret)}</td></tr>`).join('');
+  pintarBanco();
+}
+
+// ---------- Conciliación con el banco ----------
+const ICONO_B = { pagada: ['ok', '✓'], importe: ['aviso', '!'], doble: ['error', '✗'], pendiente: ['pend', '·'], duplicada: ['pend', '·'] };
+// Situación de una factura frente al banco: clave de estado y texto de detalle.
+function situacion(f, r) {
+  const tx = t();
+  const est = r.estado === 'pendiente' && esDuplicada(f) ? 'duplicada' : r.estado;
+  const pagado = r.mov ? eur(-r.mov.importe) : '';
+  const det = est === 'pagada' && r.soloImporte ? tx.detalle.soloImporte : fmt(tx.detalle[est], { pagado, total: eur(f.total) });
+  return { est, det, pagado };
+}
+
+function pintarBanco() {
+  const hay = estado.movimientos && estado.facturas.length;
+  $('#banco-res').hidden = !hay;
+  estado.conciliacion = hay ? conciliar(estado.facturas, estado.movimientos) : null;
+  if (!hay) return;
+  const tx = t(), r = estado.conciliacion, c = tx.cardsB, s = r.resumen;
+  $('#resumen-banco').innerHTML = `
+    <div class="card bien"><span>${c[0]}</span><b>${s.pagadas}</b></div>
+    <div class="card ${s.pendientes ? 'aviso' : 'bien'}"><span>${c[1]} (${s.pendientes})</span><b>${eur(s.importePendiente)}</b></div>
+    <div class="card ${s.sinFactura ? 'aviso' : 'bien'}"><span>${c[2]} (${s.sinFactura})</span><b>${eur(s.importeSinFactura)}</b></div>
+    <div class="card ${s.revisar ? 'mal' : 'bien'}"><span>${c[3]}</span><b>${s.revisar}</b></div>`;
+  $('#tabla-banco tbody').innerHTML = estado.facturas.map((f, i) => {
+    const rf = r.porFactura[i], { est, det } = situacion(f, rf), [cls, ico] = ICONO_B[est];
+    const fila = cls === 'error' ? 'error' : cls === 'aviso' || rf.soloImporte ? 'aviso' : '';
+    const pago = rf.mov ? `${fecha(rf.mov.fecha)} · <b>${eur(-rf.mov.importe)}</b><div class="sub">${esc(rf.mov.concepto)}</div>` : '—';
+    return `<tr class="${fila}">
+      <td><span class="badge ${cls}">${ico}</span></td>
+      <td>${esc(f.emisor)}<div class="sub">${esc(f.archivo)}</div></td><td>${esc(f.numero)}</td>
+      <td class="n">${eur(f.total)}</td><td>${pago}</td>
+      <td class="inc"><b>${tx.pago[est]}</b><br>${esc(det)}</td></tr>`;
+  }).join('');
+  $('#sin-factura tbody').innerHTML = r.sinFactura.length
+    ? r.sinFactura.map(m => `<tr><td>${fecha(m.fecha)}</td><td>${esc(m.concepto)}</td><td class="n">${eur(-m.importe)}</td></tr>`).join('')
+    : `<tr><td colspan="3">${tx.nadaSinFactura}</td></tr>`;
+  $('#cobros').textContent = r.cobros ? fmt(tx.cobros, { n: r.cobros }) : '';
+}
+
+// El CSV del banco suele venir en UTF-8 o en Windows-1252 (bancos españoles).
+function decodificar(buf) {
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+  catch { return new TextDecoder('windows-1252').decode(buf); }
+}
+function cargarExtracto(buf) {
+  const { movimientos, error } = leerExtracto(decodificar(buf));
+  $('#banco-error').hidden = !error;
+  $('#banco-error').textContent = error ? t().bancoError : '';
+  estado.movimientos = error ? null : movimientos;
+  pintarBanco();
+  if (!error) $('#banco-res').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // ---------- Exportar ----------
@@ -151,11 +205,19 @@ function csv() {
   const cfg = t().csv;
   const num = n => n === null || n === undefined ? '' : n.toFixed(2).replace('.', cfg.decimal);
   const q = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
-  const filas = [cfg.cols.map(q).join(cfg.sep)];
-  for (const f of estado.facturas) filas.push([q(f.archivo), q(f.emisor), q(f.nif), q(f.numero),
-    q(f.fecha ? fecha(f.fecha) : ''), num(f.base), num(f.tipoIva), num(f.cuotaIva),
-    num(f.tipoRet), num(f.retencion), num(f.total), q(t().estados[f.estado]),
-    q([...f.errores, ...f.avisos].map(msg).join(' | '))].join(cfg.sep));
+  const conc = estado.conciliacion;
+  const filas = [[...cfg.cols, ...(conc ? [t().colPago] : [])].map(q).join(cfg.sep)];
+  estado.facturas.forEach((f, i) => {
+    const fila = [q(f.archivo), q(f.emisor), q(f.nif), q(f.numero),
+      q(f.fecha ? fecha(f.fecha) : ''), num(f.base), num(f.tipoIva), num(f.cuotaIva),
+      num(f.tipoRet), num(f.retencion), num(f.total), q(t().estados[f.estado]),
+      q([...f.errores, ...f.avisos].map(msg).join(' | '))];
+    if (conc) {
+      const rf = conc.porFactura[i], { est, det } = situacion(f, rf);
+      fila.push(q([t().pago[est], rf.mov ? `${fecha(rf.mov.fecha)} ${eur(-rf.mov.importe)}` : '', det].filter(Boolean).join(' · ')));
+    }
+    filas.push(fila.join(cfg.sep));
+  });
   const blob = new Blob(['﻿' + filas.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: cfg.archivo });
   a.click(); URL.revokeObjectURL(a.href);
@@ -173,7 +235,9 @@ $('#ejemplos').addEventListener('click', async () => {
   const arch = await Promise.all(EJEMPLOS.map(async n => ({ nombre: n, buf: await (await fetch('ejemplos/' + n)).arrayBuffer() })));
   procesar(arch);
 });
-$('#limpiar').addEventListener('click', () => { estado.facturas = []; pintar(); });
+$('#limpiar').addEventListener('click', () => { estado.facturas = []; estado.movimientos = null; $('#banco-error').hidden = true; pintar(); });
+$('#extracto').addEventListener('change', async e => { if (e.target.files[0]) cargarExtracto(await e.target.files[0].arrayBuffer()); e.target.value = ''; });
+$('#extracto-ejemplo').addEventListener('click', async () => cargarExtracto(await (await fetch('ejemplos/extracto-banco.csv')).arrayBuffer()));
 $('#exportar').addEventListener('click', csv);
 $('#usar-ia').addEventListener('change', e => { $('#caja-ia').hidden = !e.target.checked; });
 
@@ -189,6 +253,9 @@ function aplicarIdioma() {
   $('#clave-ia').placeholder = tx.clave;
   $('#cabecera').innerHTML = tx.cols.map((h, i) => `<th${i >= 5 && i <= 9 ? ' class="n"' : ''}>${h}</th>`).join('');
   $('#cabecera-t').innerHTML = tx.colsT.map((h, i) => `<th${i ? ' class="n"' : ''}>${h}</th>`).join('');
+  $('#cabecera-b').innerHTML = tx.colsB.map((h, i) => `<th${i === 3 ? ' class="n"' : ''}>${h}</th>`).join('');
+  $('#cabecera-s').innerHTML = tx.colsS.map((h, i) => `<th${i === 2 ? ' class="n"' : ''}>${h}</th>`).join('');
+  $('#banco-error').textContent = $('#banco-error').hidden ? '' : tx.bancoError;
   document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
   pintar();
 }
