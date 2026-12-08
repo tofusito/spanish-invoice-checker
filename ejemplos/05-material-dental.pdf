@@ -1,0 +1,59 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Length 1250 >>
+stream
+BT /F2 16 Tf 50 790 Td (Distribuciones Dentales Ejemplo S.L.) Tj ET
+BT /F1 10 Tf 50 772 Td (CIF: B30219877) Tj ET
+BT /F1 10 Tf 50 758 Td (Pol. Ind. Ficticio, nave 4, 41000 Sevilla) Tj ET
+BT /F2 14 Tf 50 734 Td (FACTURA) Tj ET
+BT /F1 10 Tf 50 712 Td (N\372mero de factura: 2026-7781) Tj ET
+BT /F1 10 Tf 50 698 Td (Fecha factura: 20/11/2026) Tj ET
+BT /F1 10 Tf 50 676 Td (Cliente: Cl\355nica Dental Sonrisa Ejemplo S.L.) Tj ET
+BT /F1 10 Tf 50 662 Td (CIF: B87654323) Tj ET
+BT /F1 10 Tf 50 648 Td (C/ Ficticia 1, 28000 Madrid) Tj ET
+BT /F2 10 Tf 50 618 Td (Concepto) Tj ET
+BT /F2 10 Tf 450 618 Td (Importe) Tj ET
+BT /F1 10 Tf 50 602 Td (Composite \(x6\)) Tj ET
+BT /F1 10 Tf 450 602 Td (210,00 \200) Tj ET
+BT /F1 10 Tf 50 588 Td (Anestesia \(caja 50\)) Tj ET
+BT /F1 10 Tf 450 588 Td (120,00 \200) Tj ET
+BT /F1 10 Tf 50 574 Td (Fresas diamantadas) Tj ET
+BT /F1 10 Tf 450 574 Td (80,00 \200) Tj ET
+BT /F1 10 Tf 300 544 Td (Base imponible) Tj ET
+BT /F1 10 Tf 450 544 Td (410,00 \200) Tj ET
+BT /F1 10 Tf 300 528 Td (IVA \(21%\)) Tj ET
+BT /F1 10 Tf 450 528 Td (86,10 \200) Tj ET
+BT /F2 11 Tf 300 512 Td (TOTAL FACTURA) Tj ET
+BT /F2 11 Tf 450 512 Td (506,10 \200) Tj ET
+BT /F1 8 Tf 50 60 Td (Factura de ejemplo con un error de c\341lculo a prop\363sito.) Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000348 00000 n 
+0000000450 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+1752
+%%EOF
