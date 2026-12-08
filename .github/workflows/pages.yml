@@ -13,11 +13,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Pruebas
+        run: bun test
       - name: Generar facturas de ejemplo
         run: python3 tools/gen_facturas.py ejemplos
       - name: Publicar en la rama gh-pages
         run: |
-          mkdir _site && cp -r index.html app.js parser.js i18n.js style.css ejemplos _site/
+          mkdir _site && cp -r index.html app.js parser.js conciliacion.js i18n.js style.css ejemplos _site/
           touch _site/.nojekyll
           cd _site
           git init -q -b gh-pages

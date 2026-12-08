@@ -99,4 +99,32 @@ factura(f"{OUT}/07-limpieza.pdf",
         [("Limpieza mensual de consulta - noviembre", "120,00 €")],
         [("Base imponible", "120,00 €"), ("IVA (21%)", "25,20 €"), ("TOTAL FACTURA", "145,20 €")],
         "Factura de ejemplo con un CIF mal escrito a propósito.")
+# Extracto del banco de la clínica (ficticio) para probar la conciliación.
+MOVIMIENTOS = [
+    ("20/10/2026", "RECIBO ELECTRA EJEMPLO SA FE-2026-0412", -220.70),
+    ("05/11/2026", "TRANSFERENCIA A PAPELERIA EJEMPLO SL FRA A-1187", -78.05),
+    ("06/11/2026", "TRANSFERENCIA A PAPELERIA EJEMPLO SL", -78.05),
+    ("15/11/2026", "COMPRA TARJ. AMAZON MKTPLACE", -34.99),
+    ("24/11/2026", "COMPRA TARJ. ESTACION DE SERVICIO KM 12", -60.00),
+    ("25/11/2026", "TRANSF. DISTRIBUCIONES DENTALES FRA 2026-7781", -496.10),
+    ("28/11/2026", "ABONO TPV VENTAS", 3480.00),
+    ("01/12/2026", "ABONO TPV VENTAS", 1912.50),
+    ("02/12/2026", "RECIBO SOFTNUBE PLAN PROFESIONAL", -59.29),
+    ("03/12/2026", "RECIBO LIMPIEZAS EJEMPLO SL", -145.20),
+]
+
+
+def eur(n):
+    s = f"{abs(n):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    return ("-" if n < 0 else "") + s
+
+
+saldo = 8000.00
+filas = ["Movimientos de la cuenta - Clínica Dental Sonrisa Ejemplo S.L. (datos ficticios)", "",
+         "Fecha operación;Fecha valor;Concepto;Importe;Saldo"]
+for fecha, concepto, importe in MOVIMIENTOS:
+    saldo += importe
+    filas.append(f"{fecha};{fecha};{concepto};{eur(importe)};{eur(saldo)}")
+with open(f"{OUT}/extracto-banco.csv", "w", encoding="utf-8-sig", newline="") as f:
+    f.write("\r\n".join(filas) + "\r\n")
 print("ok", sorted(os.listdir(OUT)))

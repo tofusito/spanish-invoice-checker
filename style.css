@@ -47,3 +47,12 @@ th.n { text-align:right; }
 .idioma { float:right; display:flex; gap:4px; margin-top:6px; }
 .idioma button { background:#fff; border:1px solid var(--borde); border-radius:8px; padding:4px 10px; font:inherit; font-size:13px; font-weight:600; color:var(--suave); cursor:pointer; }
 .idioma button[aria-pressed=true] { background:var(--tinta); border-color:var(--tinta); color:#fff; }
+.banco { margin-top:36px; padding-top:8px; border-top:1px solid var(--borde); }
+.banco > .sub { max-width:760px; }
+.resumen.cuatro { grid-template-columns:repeat(4,1fr); }
+@media (max-width:800px){ .resumen.cuatro { grid-template-columns:repeat(2,1fr); } }
+.card.aviso b { color:var(--av); }
+.badge.pend { background:#94a3b8; }
+.error-texto { color:var(--er); font-weight:600; }
+#tabla-banco td.inc { min-width:260px; }
+#tabla-banco td:nth-child(3) { white-space:nowrap; }
