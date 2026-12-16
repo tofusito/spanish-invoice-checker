@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spanish Invoice Checker · Automation demo</title>
+<meta name="description" content="Drop Spanish supplier invoices (PDF) and get an accountant-ready table with VAT errors, totals, NIF/CIF checks and duplicates flagged. Runs entirely in your browser.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <nav class="idioma" aria-label="Idioma / Language">
+    <button data-lang="es">ES</button><button data-lang="en">EN</button>
+  </nav>
+  <h1 data-i18n-html="h1">Facturas <span>→</span> Gestoría</h1>
+  <p class="lema" data-i18n="lema"></p>
+  <p class="privado" data-i18n="privado"></p>
+</header>
+
+<main>
+  <section class="panel">
+    <div id="zona" class="zona">
+      <p><b data-i18n="zona"></b></p>
+      <p class="sub" data-i18n="o"></p>
+      <label class="boton"><span data-i18n="elegir"></span><input id="archivos" type="file" accept="application/pdf" multiple hidden></label>
+      <button id="ejemplos" class="boton secundario" data-i18n="ejemplos"></button>
+    </div>
+    <div class="ajustes">
+      <label><span data-i18n="miId"></span> <input id="mi-id" size="12"></label>
+      <label class="check"><input id="usar-ia" type="checkbox"> <span data-i18n="ia"></span></label>
+      <div id="caja-ia" hidden>
+        <input id="clave-ia" type="password" autocomplete="off">
+        <p class="sub" data-i18n="iaNota"></p>
+      </div>
+      <p id="progreso" class="sub"></p>
+    </div>
+  </section>
+
+  <section id="resultados" hidden>
+    <div id="resumen" class="resumen"></div>
+    <div class="acciones">
+      <button id="exportar" class="boton" data-i18n="exportar"></button>
+      <button id="limpiar" class="boton secundario" data-i18n="limpiar"></button>
+    </div>
+    <div class="scroll">
+      <table id="tabla">
+        <thead><tr id="cabecera"></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <h2 data-i18n="porTrimestre"></h2>
+    <table id="trimestres" class="mini">
+      <thead><tr id="cabecera-t"></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="sub" data-i18n="orientativo"></p>
+
+    <section id="banco" class="banco">
+      <h2 data-i18n="banco"></h2>
+      <p class="sub" data-i18n="bancoLema"></p>
+      <label class="boton"><span data-i18n="bancoSubir"></span><input id="extracto" type="file" accept=".csv,.txt,text/csv" hidden></label>
+      <button id="extracto-ejemplo" class="boton secundario" data-i18n="bancoEjemplo"></button>
+      <p class="sub" data-i18n="bancoNota"></p>
+      <p class="sub"><a href="ejemplos/extracto-banco.csv" download data-i18n="bancoDescargar"></a></p>
+      <p id="banco-error" class="error-texto" hidden></p>
+      <div id="banco-res" hidden>
+        <div id="resumen-banco" class="resumen cuatro"></div>
+        <div class="scroll">
+          <table id="tabla-banco">
+            <thead><tr id="cabecera-b"></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <h2 data-i18n="sinFacturaT"></h2>
+        <table id="sin-factura" class="mini">
+          <thead><tr id="cabecera-s"></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p id="cobros" class="sub"></p>
+      </div>
+    </section>
+  </section>
+</main>
+
+<footer>
+  <p><span data-i18n="pie"></span>
+  · <a href="https://github.com/tofusito/spanish-invoice-checker" data-i18n="codigo"></a></p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
