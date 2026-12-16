@@ -22,7 +22,7 @@ Drop your supplier invoices (PDF) and get an accountant-ready table back, with t
 
 Everything runs **in your browser**. Invoices and bank statements are never uploaded to a server.
 
-**AI mode** is optional, for unusual layouts or scanned invoices. It uses your own Claude API key, which only lives in the open tab. In that mode, each PDF is sent to Anthropic to be read.
+**AI mode** is optional, for unusual layouts or scanned invoices. It uses your own model API key, which only lives in the open tab. In that mode, each PDF is sent to an external AI provider to be read.
 
 ## How it works
 
